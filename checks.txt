@@ -53,3 +53,14 @@ $Result = $Searcher.Search("IsInstalled=0 and Type='Software'")
 $Result.ResultCode
 $Result.Updates.Count
 $Result.Updates | Select-Object Title, IsHidden
+
+
+$Result.Warnings.Count
+
+$Result.Warnings | ForEach-Object {
+    [PSCustomObject]@{
+        HResult = ('0x{0:X8}' -f $_.HResult)
+        Message = $_.Message
+        Context = $_.Context
+    }
+}
