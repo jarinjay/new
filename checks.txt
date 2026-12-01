@@ -1,0 +1,16 @@
+$OS = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
+"$($OS.CurrentBuild).$($OS.UBR)"
+
+
+  Get-HotFix |
+    Sort-Object InstalledOn -Descending |
+    Select-Object -First 10
+
+  Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending'
+
+Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired'
+
+
+Get-ItemProperty `
+    -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate' `
+    -ErrorAction SilentlyContinue
