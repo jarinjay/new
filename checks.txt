@@ -14,3 +14,11 @@ Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Up
 Get-ItemProperty `
     -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate' `
     -ErrorAction SilentlyContinue
+
+
+$Session = New-Object -ComObject Microsoft.Update.Session
+$Searcher = $Session.CreateUpdateSearcher()
+$Result = $Searcher.Search("IsInstalled=0 and Type='Software'")
+
+$Result.Updates |
+    Select-Object Title, KBArticleIDs
