@@ -22,3 +22,15 @@ $Result = $Searcher.Search("IsInstalled=0 and Type='Software'")
 
 $Result.Updates |
     Select-Object Title, KBArticleIDs
+
+
+Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate' -ErrorAction SilentlyContinue
+
+Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU' -ErrorAction SilentlyContinue
+
+
+$Session = New-Object -ComObject Microsoft.Update.Session
+$Searcher = $Session.CreateUpdateSearcher()
+$Result = $Searcher.Search("IsInstalled=0 and Type='Software'")
+
+$Result.Updates | Select-Object Title, KBArticleIDs
