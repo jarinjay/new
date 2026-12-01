@@ -34,3 +34,22 @@ $Searcher = $Session.CreateUpdateSearcher()
 $Result = $Searcher.Search("IsInstalled=0 and Type='Software'")
 
 $Result.Updates | Select-Object Title, KBArticleIDs
+
+
+Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Update\TargetingInfo\DynamicInstalled\Hotpatch.amd64' -ErrorAction SilentlyContinue
+
+
+$Manager = New-Object -ComObject Microsoft.Update.ServiceManager
+
+$Manager.Services | Select-Object Name, IsManaged, IsDefaultAUService, ServiceID
+
+
+$Session = New-Object -ComObject Microsoft.Update.Session
+$Searcher = $Session.CreateUpdateSearcher()
+$Searcher.ServerSelection = 2
+$Searcher.Online = $true
+$Result = $Searcher.Search("IsInstalled=0 and Type='Software'")
+
+$Result.ResultCode
+$Result.Updates.Count
+$Result.Updates | Select-Object Title, IsHidden
