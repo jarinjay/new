@@ -64,3 +64,186 @@ $Result.Warnings | ForEach-Object {
         Context = $_.Context
     }
 }
+
+
+
+---------------------------------------------
+
+
+
+Yes. You can manually install the latest Microsoft cumulative security update on **Windows Server 2022 Core running in Azure**, even if Azure Update Manager and Windows Update are not detecting it.
+
+The easiest way is to download the standalone `.msu` package from the Microsoft Update Catalog and install it using the Windows Update Standalone Installer (`wusa.exe`).
+
+## **1. Latest Windows Server 2022 security patch**
+
+As of December 9, 2026, Microsoft has released the following cumulative security update:
+
+December 2026 security update
+
+# **KB5133464**
+
+Release date
+
+8 December 2026
+
+OS build after installation
+
+20348.6016
+
+Architecture
+
+x64
+
+Update type
+
+Cumulative security update
+
+[Microsoft Update Catalog – Download patch](https://www.catalog.update.microsoft.com/Search.aspx?q=KB5133464\&utm_source=chatgpt.com)[Microsoft official release notes](https://support.microsoft.com/en-us/servicing/os/windows-server/2026/12/kb5133464-windows-server-2022-security-update?utm_source=chatgpt.com)
+
+This cumulative update includes previous security fixes.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://support.microsoft.com\&sz=32)
+
+Microsoft Support+1
+
+
+
+## **2. Check your current OS build**
+
+From an elevated CMD prompt, run:
+
+```
+reg query "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion" /v UBR
+```
+
+Alternatively, in PowerShell, run:
+
+```
+[System.Environment]::OSVersion.Version
+```
+
+If your build is already `20348.6016` or higher, you may not need this patch.
+
+## **3. Manually install the security patch**
+
+Download the x64 `.msu` file from the Microsoft Update Catalog, copy it to `C:\Temp` on your Azure VM and rename it to `KB5133464.msu`.
+
+**Option A – Using CMD**
+
+```
+wusa.exe C:\Temp\KB5133464.msu /quiet /norestart
+```
+
+**Option B – Using DISM (recommended for troubleshooting)**
+
+```
+DISM.exe /Online /Add-Package /PackagePath:"C:\Temp\KB5133464.msu" /PreventPending /NoRestart
+```
+
+I would personally use the DISM method in your scenario because it provides visible installation progress and error messages. Microsoft officially documents this method for Server Core.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://learn.microsoft.com\&sz=32)
+
+Microsoft Learn+1
+
+
+
+**Important prerequisite:** Microsoft requires a cumulative update from July 8, 2025 or later to be installed, as well as servicing stack version `20348.3920` or later.
+
+You can check your servicing stack with:
+
+```
+DISM /Online /Get-Packages | findstr /i "ServicingStack"
+```
+
+[image](https://www.google.com/s2/favicons?domain=https://support.microsoft.com\&sz=32)
+
+Microsoft Support
+
+## **4. Restart the server**
+
+Once the installation completes successfully, restart the server during your approved maintenance window.
+
+```
+shutdown /r /t 0
+```
+
+Ensure you have a valid Azure VM backup before patching a production server.
+
+## **5. Verify the patch installation**
+
+Run the following in PowerShell after restarting:
+
+```
+Get-HotFix -Id KB5133464
+```
+
+To list the last 10 installed patches:
+
+```
+Get-HotFix | Sort-Object InstalledOn -Descending |
+Select-Object -First 10
+```
+
+The expected OS build is **20348.6016**.
+
+## **6. Why Azure Update Manager is not detecting the patch**
+
+Azure Update Manager relies on the local Windows Update Agent and respects the update source configured on your server. This could explain why neither is detecting the security update.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://learn.microsoft.com\&sz=32)
+
+Microsoft Learn+1
+
+
+
+I would run the following diagnostic commands.
+
+**Check if your server is configured to use WSUS:**
+
+```
+reg query "HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate" /s
+```
+
+**Check Windows Update services (PowerShell):**
+
+```
+Get-Service wuauserv,bits,cryptsvc
+```
+
+**Check proxy configuration:**
+
+```
+netsh winhttp show proxy
+```
+
+**Force a fresh update assessment through PowerShell:**
+
+```
+$Session = New-Object -ComObject Microsoft.Update.Session
+$Searcher = $Session.CreateUpdateSearcher()
+$Result = $Searcher.Search("IsInstalled=0 and IsHidden=0")
+$Result.Updates | Select-Object Title,KBArticleIDs
+```
+
+Possible causes include:
+
+- WSUS has not synchronized or approved the latest patch.
+- Group Policy is restricting Microsoft Update access.
+- Azure firewall or proxy is blocking Windows Update endpoints.
+- A previous update is pending a reboot.
+- A prerequisite servicing stack update is missing.
+- The server is already patched.
+
+**My recommendation:** Before changing any Windows Update settings, send me the output of these two commands:
+
+```
+[System.Environment]::OSVersion.Version
+```
+
+```
+reg query "HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate" /s
+```
+
+These will help me narrow down why your Azure Server 2022 Core is not detecting the latest OS security patch. I have verified the latest patch and its installation requirements, but the underlying detection issue cannot be confirmed without checking your server's configuration.
